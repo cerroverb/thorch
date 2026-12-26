@@ -51,6 +51,6 @@ THORCH_CI_BASE_REF=origin/main make ci
 
 `manifests/packages.json` defines package build/image/release order (`scripts/package-manifest.py`):
 
-- `build` / `release` (23 packages): adds `thorch-waydroid-installer` alongside the 22 base packages.
-- `image` (22 packages): `linux-thorch`, `thorch-openabl`, `thorch-firmware-sm8550`, `thorch-bsp`, `thorch-keyring`, `thorch-base-lock`, `thorch-snapshots`, `thorch-updater`, `thorch-kwin`, `thorch-plasma-keyboard`, `thorch-kde-defaults`, `thorch-firstboot`, `thorch-installer`, `thorch-inputplumber`, `thorch-magnetic-mouse`, `thorch-mesa`, `thorch-fex`, `thorch-gamescope`, `thorch-mangohud`, `thorch-gamepadcalibration`, `thorch-gaming-installers`, `thorch-tools`.
+- `build` / `release` (26 packages): adds `thorch-waydroid-installer` alongside the 25 base packages.
+- `image` (25 packages): `linux-thorch`, `thorch-openabl`, `thorch-firmware-sm8550`, `thorch-bsp`, `thorch-keyring`, `thorch-base-lock`, `thorch-snapshots`, `thorch-updater`, `thorch-kwin`, `thorch-plasma-keyboard`, `thorch-kde-defaults`, `thorch-firstboot`, `thorch-installer`, `thorch-inputplumber`, `thorch-magnetic-mouse`, `thorch-mesa`, `thorch-fex`, `thorch-gamescope`, `thorch-mangohud`, `thorch-gamepadcalibration`, `thorch-hexagonrpc`, `thorch-libssc`, `thorch-gyro`, `thorch-gaming-installers`, `thorch-tools`.
 - `make packages-userspace` skips rebuilding `linux-thorch`; `make fast` reuses fresh cached packages and regenerates the image.

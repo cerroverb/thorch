@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Gyro for direct controller mode. Listener and data layout from Pocknix OS PR #230 (pocknix-gyro).
+set -euo pipefail
+
+direct_state="${THORCH_DIRECT_INPUT_STATE:-/var/lib/thorch/direct-input}"
+sensor_data="${THORCH_GYRO_DATA:-/var/lib/thorch/ssc}"
+served_data="${THORCH_GYRO_RUN:-/run/thorch/ssc}"
+rsinput_devices="${THORCH_GYRO_SERDEV:-/sys/bus/serial/devices}"
+compatible="${THORCH_GYRO_COMPATIBLE:-/proc/device-tree/compatible}"
+extract_cmd="${THORCH_GYRO_EXTRACT:-/usr/lib/thorch/thorch-gyro-extract}"
+systemctl_cmd="${THORCH_GYRO_SYSTEMCTL:-systemctl}"
+
+listener=thorch-gyro-listener.service
+node=thorch-gyro-node.service
+motion=thorch-gyro.service
+
+usage() {
+  echo "usage: thorch-gyro status|on|off|apply" >&2
+  exit 2
+}
+
+die() {
+  echo "thorch-gyro: $*" >&2
+  exit 1
+}
+
+enabled() {
+  "${systemctl_cmd}" --quiet is-enabled "${motion}" 2>/dev/null
+}
+
+status() {
+  if enabled; then
+    printf 'on\n'
+  else
+    printf 'off\n'
+  fi
+}
+
+# Starts or stops the sensor stream to match the saved choice and direct mode.
+apply() {
+  if ! enabled || [[ ! -e "${direct_state}" ]]; then
+    "${systemctl_cmd}" stop "${motion}" "${node}"
+  elif "${systemctl_cmd}" --quiet is-active "${listener}"; then
+    "${systemctl_cmd}" start "${motion}"
+  else
+    echo "thorch-gyro: gyro starts after a reboot" >&2
+  fi
+}
+
+turn_on() {
+  [[ "${EUID}" -eq 0 || -n "${THORCH_GYRO_SYSTEMCTL:-}" ]] || die "run it as root"
+  grep -qz '^ayn,thor$' "${compatible}" || die "only the AYN Thor is supported"
+  compgen -G "${rsinput_devices}/*/motion_sensors" >/dev/null ||
+    die "the kernel lacks rsinput patch 1318"
+  [[ -e "${sensor_data}/SOURCE" ]] || "${extract_cmd}" thor "${sensor_data}"
+  "${systemctl_cmd}" enable "${listener}" "${motion}"
+  [[ -e "${direct_state}" ]] || echo "thorch-gyro: gyro also needs thorch-direct-input on" >&2
+  apply
+}
+
+turn_off() {
+  # The listener stays until the next boot: the sensors process cannot attach twice in one boot.
+  "${systemctl_cmd}" disable "${listener}" "${motion}"
+  apply
+}
+
+listen() {
+  # The sensors process rewrites its registry at boot, so every boot serves a fresh copy.
+  rm -rf "${served_data}"
+  mkdir -p "${served_data}"
+  cp -a "${sensor_data}/." "${served_data}/"
+  local fastrpc
+  for _ in $(seq 60); do
+    for fastrpc in /dev/fastrpc-adsp /dev/fastrpc-adsp-secure; do
+      [[ -e "${fastrpc}" ]] && exec hexagonrpcd -f "${fastrpc}" -d adsp -s -R "${served_data}"
+    done
+    sleep 1
+  done
+  die "no ADSP FastRPC node"
+}
+
+case "${1:-status}" in
+  status) status ;;
+  on) turn_on; status ;;
+  off) turn_off; status ;;
+  apply) apply ;;
+  listen) listen ;;
+  *) usage ;;
+esac

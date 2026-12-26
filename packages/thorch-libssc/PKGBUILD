@@ -1,0 +1,59 @@
+# Maintainer: Thorch contributors
+#
+# Arch's libssc 0.4.4 with a sample rate setter and open/close fixes for the gyro. Patches and
+# build from Pocknix OS PR #230 (packages/shared/libssc): by suckbluefrog and Armada (0002-0005).
+# iio-sensor-proxy links this library too, so the soname must stay Arch's.
+
+pkgname=thorch-libssc
+pkgver=0.4.4
+pkgrel=1
+_commit=0cf77b93b55752da34dca2dcecc06fca8665184b
+pkgdesc='Qualcomm Sensor Core library with sample rate and open/close fixes'
+arch=(aarch64)
+url='https://libssc.dylanvanassche.be/'
+license=(GPL-3.0-or-later)
+depends=(glib2 glibc libgcc libqmi libqrtr-glib protobuf-c)
+makedepends=(git meson ninja)
+provides=("libssc=${pkgver}")
+conflicts=(libssc)
+replaces=(libssc)
+source=(
+  "libssc::git+https://codeberg.org/DylanVanAssche/libssc.git#commit=${_commit}"
+  '0001-sensor-allow-sample-rate-override.patch'
+  '0002-sensor-release-the-client-reference-taken-in-open-and-close.patch'
+  '0003-sensor-fail-an-open-that-is-never-confirmed.patch'
+  '0004-sensor-log-a-failed-disable-before-handing-its-error-to-the-task.patch'
+)
+sha256sums=(
+  'SKIP'
+  '1157d5391cdec7668a80483b7bd24d46d78aeeacadec5782525e95d3063315a6'
+  '3c4192b3d49e53186c09d8da866a5bc20d4d5158f86d2a0b72d5ff6c056c248c'
+  '8356af71846e563d7cf97ac465440e1f5fd93761b44fb6033fc66bf1c2362ffb'
+  '95981a0580e31da7dfa6b86fef98357b80ab38d68e8bd60d062b38df7a9de482'
+)
+
+prepare() {
+  cd libssc
+  local p
+  for p in \
+    0001-sensor-allow-sample-rate-override.patch \
+    0002-sensor-release-the-client-reference-taken-in-open-and-close.patch \
+    0003-sensor-fail-an-open-that-is-never-confirmed.patch \
+    0004-sensor-log-a-failed-disable-before-handing-its-error-to-the-task.patch; do
+    git apply -p1 "${srcdir}/${p}"
+  done
+  # Arch's build has no introspection, and meson would add it whenever the .pc file is installed.
+  sed -i "s/dependency('gobject-introspection-1.0', required: false).found()/false/" src/meson.build
+  grep -q "^if false$" src/meson.build
+}
+
+build() {
+  cd libssc
+  meson setup build --prefix=/usr --libexecdir=lib --buildtype=plain
+  meson compile -C build
+}
+
+package() {
+  cd libssc
+  meson install -C build --destdir "${pkgdir}"
+}

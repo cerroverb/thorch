@@ -148,6 +148,27 @@
       "build_inputs": []
     },
     {
+      "name": "thorch-hexagonrpc",
+      "path": "packages/thorch-hexagonrpc",
+      "scope": "shared",
+      "profiles": ["build", "image", "release"],
+      "build_inputs": []
+    },
+    {
+      "name": "thorch-libssc",
+      "path": "packages/thorch-libssc",
+      "scope": "shared",
+      "profiles": ["build", "image", "release"],
+      "build_inputs": []
+    },
+    {
+      "name": "thorch-gyro",
+      "path": "packages/thorch-gyro",
+      "scope": "soc",
+      "profiles": ["build", "image", "release"],
+      "build_inputs": []
+    },
+    {
       "name": "thorch-gaming-installers",
       "path": "packages/thorch-gaming-installers",
       "scope": "shared",

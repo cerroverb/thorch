@@ -1,0 +1,60 @@
+# Maintainer: Thorch contributors
+#
+# FastRPC listener that serves the gyro's configuration and registry to the ADSP sensors
+# process. Patches and build from Pocknix OS PR #230 (packages/shared/hexagonrpc): 0001-0004 by
+# suckbluefrog and 0005 by kettlelinux, carried there from Armada 0006-0010.
+
+pkgname=thorch-hexagonrpc
+pkgver=0.5.0
+pkgrel=1
+_commit=435ed1cd68e20f8a9fe4871233ed1f8ce7ccf9e8
+pkgdesc='Qualcomm FastRPC listener and client library with a writable sensor registry'
+arch=(aarch64)
+url='https://github.com/linux-msm/hexagonrpc'
+license=(GPL-3.0-or-later)
+depends=(glibc)
+makedepends=(git meson ninja)
+provides=("hexagonrpc=${pkgver}")
+conflicts=(hexagonrpc)
+source=(
+  "hexagonrpc::git+https://github.com/linux-msm/hexagonrpc.git#commit=${_commit}"
+  '0001-hexagonrpcd-add-sns-registry-reverse-interface.patch'
+  '0002-hexagonrpcd-add-writable-hexagonfs.patch'
+  '0003-hexagonrpcd-support-writable-sensor-registry.patch'
+  '0004-hexagonrpcd-support-large-and-extended-callbacks.patch'
+  '0005-hexagonrpcd-answer-a-request-it-cannot-serve.patch'
+)
+sha256sums=(
+  'SKIP'
+  '008ea55a3c250634a1f44d290a9ec681b201e0e627d54a105a5a7c8183c09e5c'
+  '0374b2c29aa6aea9e519dc84fb1c1a07a76c83633a316d92374a72a49bbafa1a'
+  'c9b336acd6921d1acf1988c19a31491e47116eab93d096fc3f267a1275f46ba0'
+  '3cdb7d9f238ff443a064f9c26192dff1fcbb89a69968c06f8d507f2ee75d511c'
+  '7ff0adac921e8cbd2a0802b699141aec1b1d3ff86d624f70013652afbdf8387a'
+)
+
+prepare() {
+  cd hexagonrpc
+  local p
+  for p in \
+    0001-hexagonrpcd-add-sns-registry-reverse-interface.patch \
+    0002-hexagonrpcd-add-writable-hexagonfs.patch \
+    0003-hexagonrpcd-support-writable-sensor-registry.patch \
+    0004-hexagonrpcd-support-large-and-extended-callbacks.patch \
+    0005-hexagonrpcd-answer-a-request-it-cannot-serve.patch; do
+    git apply -p1 "${srcdir}/${p}"
+  done
+}
+
+build() {
+  cd hexagonrpc
+  meson setup build --prefix=/usr --libexecdir=lib --buildtype=plain
+  meson compile -C build
+}
+
+package() {
+  cd hexagonrpc
+  meson install -C build --destdir "${pkgdir}"
+  # Upstream's units restart the listener, and the sensors process cannot attach twice in a boot.
+  rm -r "${pkgdir}/usr/lib/systemd"
+}

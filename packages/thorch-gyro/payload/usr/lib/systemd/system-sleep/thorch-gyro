@@ -1,0 +1,8 @@
+#!/bin/sh
+# An open sensor keeps the ADSP awake, so the stream stops across suspend.
+set -eu
+
+case "${1:-}" in
+  pre) systemctl stop thorch-gyro.service ;;
+  post) exec thorch-gyro apply ;;
+esac

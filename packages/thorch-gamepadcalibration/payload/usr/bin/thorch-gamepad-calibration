@@ -40,7 +40,7 @@ LOCK = Path("/run/thorch/gamepad-calibration.lock")
 # coupled: the driver converts triggers as trigger_*_max - raw, so max is also the zero
 # reference (retroid, mangmi). rsinput carries a fixed 0x610 reference (kernel 1064).
 DRIVERS = {
-    "rsinput": {"phys": "rsinput-gamepad/", "triggers": (2, 5), "coupled": False},
+    "rsinput": {"phys": "rsinput-gamepad/input0", "triggers": (2, 5), "coupled": False},
     "retroid": {"phys": "retroid-pocket-gamepad/", "triggers": (20, 21), "coupled": True},
     "mangmi_pocket_max": {"phys": "mangmi-pocket-max/", "triggers": (20, 21), "coupled": True},
 }

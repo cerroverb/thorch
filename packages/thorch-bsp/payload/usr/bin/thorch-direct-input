@@ -10,6 +10,7 @@ hidden_dir="${THORCH_DIRECT_INPUT_HIDDEN:-/dev/inputplumber/sources}"
 input_dir="${THORCH_DIRECT_INPUT_DEV:-/dev/input}"
 systemctl_cmd="${THORCH_DIRECT_INPUT_SYSTEMCTL:-systemctl}"
 udevadm_cmd="${THORCH_DIRECT_INPUT_UDEVADM:-udevadm}"
+gyro_cmd="${THORCH_DIRECT_INPUT_GYRO:-/usr/bin/thorch-gyro}"
 
 usage() {
   echo "usage: thorch-direct-input status|on|off|apply" >&2
@@ -74,6 +75,11 @@ apply_off() {
   "${systemctl_cmd}" restart thorch-inputd.service
 }
 
+# Gyro only runs in direct mode, and thorch-gyro is an optional package.
+sync_gyro() {
+  [[ ! -x "${gyro_cmd}" ]] || "${gyro_cmd}" apply
+}
+
 case "${1:-status}" in
   status)
     read_state
@@ -83,12 +89,14 @@ case "${1:-status}" in
     apply_on
     mkdir -p "$(dirname "${state_file}")"
     : > "${state_file}"
+    sync_gyro
     read_state
     ;;
   off)
     # inputplumber.service runs thorch-mousectl apply, which skips while this file exists.
     rm -f "${state_file}"
     apply_off
+    sync_gyro
     read_state
     ;;
   apply)

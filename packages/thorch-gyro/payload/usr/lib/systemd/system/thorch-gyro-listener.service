@@ -1,0 +1,14 @@
+[Unit]
+Description=Gyro sensor data for the ADSP sensors process
+ConditionPathExists=/var/lib/thorch/direct-input
+ConditionPathExists=/var/lib/thorch/ssc/SOURCE
+After=local-fs.target
+# The sensors process cannot safely attach twice in one boot, and only attaches early.
+RefuseManualStart=yes
+
+[Service]
+ExecStart=/usr/bin/thorch-gyro listen
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

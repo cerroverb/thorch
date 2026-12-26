@@ -38,7 +38,12 @@ cat > "${tmp}/udevadm" <<'EOF'
 #!/usr/bin/env bash
 printf 'udevadm %s\n' "$*" >> "${FAKE_SYSTEMD_STATE:?}/calls"
 EOF
-chmod 755 "${tmp}/systemctl" "${tmp}/udevadm"
+cat > "${tmp}/gyro" <<'EOF'
+#!/usr/bin/env bash
+[[ -e "${THORCH_DIRECT_INPUT_STATE}" ]] && mode=on || mode=off
+printf 'gyro %s in direct mode %s\n' "$1" "${mode}" >> "${FAKE_SYSTEMD_STATE:?}/calls"
+EOF
+chmod 755 "${tmp}/systemctl" "${tmp}/udevadm" "${tmp}/gyro"
 
 params="${tmp}/sys/module/rsinput/parameters"
 rules="${tmp}/run/udev/rules.d"
@@ -58,6 +63,7 @@ export THORCH_DIRECT_INPUT_DROPIN="${tmp}/etc/systemd/system/thorch-inputd.servi
 export THORCH_DIRECT_INPUT_UDEV_RULES="${rules}"
 export THORCH_DIRECT_INPUT_SYSTEMCTL="${tmp}/systemctl"
 export THORCH_DIRECT_INPUT_UDEVADM="${tmp}/udevadm"
+export THORCH_DIRECT_INPUT_GYRO="${tmp}/gyro"
 export THORCH_DIRECT_INPUT_HIDDEN="${hidden}"
 export THORCH_DIRECT_INPUT_DEV="${tmp}/dev/input"
 
@@ -78,6 +84,8 @@ grep -qx 'Environment=THORCH_INPUTD_MOUSE_ENABLE=1' "${THORCH_DIRECT_INPUT_DROPI
 grep -qx 'udevadm trigger --subsystem-match=input --action=add' "${state_dir}/calls" ||
   fail "on must bring the hidden input nodes back"
 grep -qx 'systemctl restart thorch-inputd.service' "${state_dir}/calls" || fail "on must restart thorch-inputd"
+
+grep -qx 'gyro apply in direct mode on' "${state_dir}/calls" || fail "on must start gyro after saving direct mode"
 
 # Boot: the options are back to off until the service applies the saved choice.
 printf 'N\n' > "${params}/xbox_face_codes"
@@ -101,6 +109,8 @@ THORCH_MOUSE_STATE_FILE="${tmp}/run/thorch/controller-mouse.state" THORCH_MOUSEC
 [[ ! -e "${THORCH_DIRECT_INPUT_DROPIN}" ]] || fail "off must remove the thorch-inputd drop-in"
 ! grep -q 'enabled while direct mode was saved' "${state_dir}/calls" ||
   fail "off must remove the saved state before InputPlumber starts (its thorch-mousectl apply)"
+
+grep -qx 'gyro apply in direct mode off' "${state_dir}/calls" || fail "off must stop gyro"
 
 # apply with direct mode off leaves the options alone.
 "${script}" apply

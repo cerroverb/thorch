@@ -92,6 +92,21 @@ sudo thorch-direct-input off    # Restore default InputPlumber mode
 2. Resets `xbox_face_codes` and `qam_chord` to `0` *(if you booted an older kernel without patch `1312`, such as OpenABL's `Thorch (previous kernel)` / `/boot/Image.bak`, missing sysfs files are skipped so `off` still restores InputPlumber cleanly)*.
 3. Removes `/etc/systemd/system/thorch-inputd.service.d/50-direct-input.conf`, unmasks and enables `inputplumber.service`, and restarts `thorch-inputd.service`.
 
+### Gyro in Direct Mode (`thorch-gyro`)
+
+Gyro is off by default and runs only while direct controller mode is on:
+
+```bash
+sudo thorch-direct-input on
+sudo thorch-gyro on      # then reboot once
+```
+
+- `thorch-gyro on` copies the sensor configuration and registry from this Thor's own Android partitions to `/var/lib/thorch/ssc`. The partitions are only read, so Android's `vendor` (or `super`) and `persist` partitions must still exist. Nothing from Android ships with Thorch.
+- At boot, `thorch-gyro-listener.service` serves that data to the sensor DSP. It cannot be restarted within the same boot, which is why turning gyro on needs a reboot.
+- `thorch-gyro.service` writes the samples into the `RSInput Motion Sensors` node (kernel patch `1318`), which SDL and Steam pair with the gamepad.
+- `sudo thorch-gyro off` or `sudo thorch-direct-input off` stops the stream and removes the node at once.
+- `/etc/thorch/gyro.conf` can hold your own accelerometer calibration, for example `RSINPUT_MOTION_ARGS="--accel-offset 0.1,0,0.2 --accel-scale 1,1,1"` (offset in m/s², sensor axes).
+
 ### Behavior & Tradeoffs in Direct Mode
 
 - **Desktop Mouse controls differ from InputPlumber:** `thorch-inputd` creates a `/dev/uinput` pointer (`Thorch Controller Mouse`, which `thorch-magnetic-mouse` still hooks for target snapping) with:

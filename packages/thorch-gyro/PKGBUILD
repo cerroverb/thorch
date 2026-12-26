@@ -1,0 +1,29 @@
+# Maintainer: Thorch contributors
+#
+# Gyro for direct controller mode. thorch-gyro and thorch-gyro-extract come from Pocknix OS
+# PR #230 (packages/shared/pocknix-gyro), rsinput-motion from cerroverb's Armada direct mode.
+# The sensor data is copied from the unit's own Android partitions and never packaged.
+
+pkgname=thorch-gyro
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Opt-in gyro for direct controller mode on the AYN Thor'
+arch=(aarch64)
+url='https://github.com/thorch-os/thorch'
+license=(GPL-2.0-or-later)
+depends=(bash coreutils glib2 glibc grep python systemd thorch-bsp thorch-hexagonrpc thorch-libssc util-linux)
+source=()
+sha256sums=()
+
+build() {
+  gcc ${CPPFLAGS} ${CFLAGS} -Wall "${startdir}/motion/rsinput-motion.c" \
+    -o "${srcdir}/rsinput-motion" ${LDFLAGS} -ldl -lm
+}
+
+package() {
+  cp -a "${startdir}/payload/." "${pkgdir}/"
+  chmod 755 "${pkgdir}/usr/bin/thorch-gyro" \
+    "${pkgdir}/usr/lib/thorch/thorch-gyro-extract" \
+    "${pkgdir}/usr/lib/systemd/system-sleep/thorch-gyro"
+  install -Dm755 "${srcdir}/rsinput-motion" "${pkgdir}/usr/lib/thorch/rsinput-motion"
+}

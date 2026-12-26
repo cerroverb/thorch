@@ -1,0 +1,20 @@
+[Unit]
+Description=Gyro samples into the rsinput motion sensors node
+ConditionPathExists=/var/lib/thorch/direct-input
+Requires=thorch-gyro-node.service
+After=thorch-gyro-node.service thorch-gyro-listener.service
+# The sensors process can come up late.
+StartLimitIntervalSec=0
+
+[Service]
+# RSINPUT_MOTION_ARGS holds this unit's own accelerometer calibration.
+EnvironmentFile=-/etc/thorch/gyro.conf
+# The Thor's IMU is tilted about 11.4 degrees about X.
+ExecStart=/usr/lib/thorch/rsinput-motion --matrix 0,-1,0,0.9804,0,-0.1969,0.1969,0,0.9804 $RSINPUT_MOTION_ARGS
+Restart=on-failure
+RestartSec=2
+CPUSchedulingPolicy=fifo
+CPUSchedulingPriority=40
+
+[Install]
+WantedBy=multi-user.target

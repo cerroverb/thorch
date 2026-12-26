@@ -1,0 +1,9 @@
+[Unit]
+Description=rsinput motion sensors node
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'echo 1 | tee /sys/bus/serial/devices/*/motion_sensors'
+ExecStop=/bin/sh -c 'echo 0 | tee /sys/bus/serial/devices/*/motion_sensors'
+StandardOutput=null

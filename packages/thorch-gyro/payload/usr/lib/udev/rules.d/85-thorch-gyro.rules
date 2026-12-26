@@ -1,0 +1,2 @@
+# iio-sensor-proxy would rotate the desktop from this accelerometer.
+SUBSYSTEM=="input", ATTRS{phys}=="rsinput-gamepad/input1", ENV{IIO_SENSOR_PROXY_TYPE}=""
